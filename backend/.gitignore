@@ -1,0 +1,18 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+target/
+
+# IDE settings
+.idea/
+.vscode/
+
+# Logs
+*.log

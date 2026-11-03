@@ -1,0 +1,22 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: worksphere-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: worksphere
+      POSTGRES_USER: worksphere_user
+      POSTGRES_PASSWORD: Password123
+    ports:
+      - "5432:5432"
+    volumes:
+      - worksphere_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U worksphere_user -d worksphere"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  worksphere_data:
