@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -18,7 +21,6 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      # ubuntu runners ship Docker, so the Testcontainers integration tests run for real here.
       - run: chmod +x mvnw && ./mvnw -B verify
       - uses: actions/upload-artifact@v4
         if: always()
@@ -39,26 +41,32 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run build   # typecheck + production bundle
+      - run: npm run build
       - run: npm test
 
   docker:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
     steps:
       - uses: actions/checkout@v4
-      - name: Build images
-        run: |
-          docker build -t worksphere-backend ./backend
-          docker build -t worksphere-frontend ./frontend
       - name: Smoke test the full stack
-        env:
-          JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
         run: |
           docker compose up -d --build
           for i in $(seq 1 40); do
-            curl -fs http://localhost:8080/api/hello && exit 0
+            if curl -fsS --max-time 5 http://localhost:8082/api/hello && curl -fsS --max-time 5 http://localhost:8082/ -o /dev/null; then
+              exit 0
+            fi
             sleep 3
           done
-          docker compose logs
           exit 1
+      - name: Collect diagnostics
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
