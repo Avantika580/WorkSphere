@@ -2,6 +2,8 @@
 
 Multi-tenant project-management SaaS. **Java + Spring Boot + PostgreSQL** backend, **React + TypeScript** frontend.
 
+[![CI](https://github.com/Avantika580/WorkSphere/actions/workflows/ci.yml/badge.svg)](https://github.com/Avantika580/WorkSphere/actions/workflows/ci.yml)
+
 | Capability | Where |
 |---|---|
 | Registration / login, BCrypt, JWT (HS256) | `backend/.../auth`, `config/` |
@@ -14,7 +16,7 @@ Multi-tenant project-management SaaS. **Java + Spring Boot + PostgreSQL** backen
 | Idempotent task creation (`Idempotency-Key`) | `task/TaskService`, `IdempotencyKeyRepository` |
 | Flyway migrations, constraints, indexes | `backend/src/main/resources/db/migration` |
 | Unit, controller and Testcontainers integration tests | `backend/src/test` |
-| Docker, docker-compose, GitHub Actions CI | `Dockerfile`s, `docker-compose.yml`, `.github/workflows` |
+| Docker, Docker Compose, GitHub Actions CI | `Dockerfile`s, `docker-compose.yml`, `.github/workflows` |
 | Health probes, request-id logging | Actuator, `common/RequestIdFilter` |
 
 ## Run it
@@ -23,26 +25,28 @@ Multi-tenant project-management SaaS. **Java + Spring Boot + PostgreSQL** backen
 ```bash
 cp .env.example .env        # then set JWT_SECRET (>= 32 chars) and DB_PASSWORD
 docker compose up --build
-# open http://localhost:8080
+# open http://localhost:8082
 ```
 
 ### Option B: local development
+Run these in separate terminals from the repository root:
 ```bash
 # 1. database
-cd backend && docker compose up -d          # PostgreSQL on :5432 (same credentials as before)
+cd backend && docker compose up -d          # PostgreSQL on :5432
 
 # 2. backend (http://localhost:8081)
-./mvnw spring-boot:run
+cd backend && ./mvnw spring-boot:run
 
 # 3. frontend (http://localhost:5173, proxies /api to :8081)
-cd ../frontend && npm install && npm run dev
+cd frontend && npm ci && npm run dev
 ```
-Requires JDK 25 (as in your original `pom.xml`) and Node 22+.
+Requires JDK 25 and Node 22+.
 
 ### Tests
+From the repository root:
 ```bash
-cd backend  && ./mvnw verify    # unit + controller tests; integration tests need Docker (auto-skipped without it)
-cd frontend && npm test && npm run build
+(cd backend && ./mvnw verify)    # integration tests need Docker
+(cd frontend && npm ci && npm test && npm run build)
 ```
 
 ## First-time walkthrough
@@ -53,10 +57,10 @@ cd frontend && npm test && npm run build
 5. B tries to delete a project: 403. A (OWNER) can.
 6. Audit log (OWNER/ADMIN) shows every change.
 
-## Verification status (please read)
-- **Frontend:** `npm run build` (strict TypeScript) and `npm test` were run and pass.
-- **Backend:** written against your `pom.xml` (Spring Boot 4.1.2, Java 25) but **I could not compile or run it** where I built this (no access to Maven Central). I syntax-checked every Java file with `javac`, but dependency resolution, type-checking against Spring, Hibernate schema validation and every test are **not yet run**. Run `./mvnw verify` first; if something fails it will most likely be a Spring Boot 4 package/artifact name or a small test expectation. Paste me the output and I will fix it.
-- Docker files and the CI workflow have not been executed either.
+## Verification status
+- **Backend:** 128 tests passed (0 failures, errors or skips) in the [initial GitHub Actions run](https://github.com/Avantika580/WorkSphere/actions/runs/41691471863).
+- **Frontend:** production build succeeded and 15 tests passed in that run.
+- **Docker:** the initial CI smoke test failed because it used port 8080 while the Compose frontend exposes 8082. The workflow now checks the frontend and proxied API on port 8082 and collects diagnostics on failure. See the CI badge and [Actions history](https://github.com/Avantika580/WorkSphere/actions) for the current results; a deployment is not claimed.
 
 ## Documentation
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): design decisions and interview talking points
